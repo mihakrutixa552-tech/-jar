@@ -1,0 +1,40 @@
+name: Mobile weather • Forge 1.20.1
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: weather-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mihakrutixa552-tech/realistic-tornado-project
+          ref: 604b67e5b59203cbcfc4e076cb5c0b9a0b37cab6
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check base mod and project layout
+        run: |
+          set -eu
+          jar=tornadomod-1.20.1-1.7.1-updated.jar
+          unzip -tq "$jar"
+          unzip -p "$jar" META-INF/mods.toml
+          echo
+          unzip -Z1 "$jar" | grep -E 'class$|shaders/|mixin' | head -180
+          unzip -q upstream/TornadoMod.zip -d project
+          cd project
+          cat build.gradle
+          find src/main/java -name '*.java' | sort
