@@ -32,18 +32,30 @@ jobs:
           jar=tornadomod-1.20.1-1.7.1-updated.jar
           unzip -tq "$jar"
           unzip -q upstream/TornadoMod.zip -d project
-          for c in StormSky Radar RainRenderer; do
-            javap -c -p -classpath "$jar" com.stormlab.tornado.client."$c" | grep -B14 -A2 'StormField.collect' || :
-          done
-          for url in https://maven.minecraftforge.net https://maven.minecraftforge.net/releases https://files.minecraftforge.net/maven https://maven.neoforged.net/releases; do
-            curl -Ls -w "$url %{http_code} %{size_download}\n" -o /dev/null "$url/net/minecraftforge/fmlcore/1.20.1-47.3.0/fmlcore-1.20.1-47.3.0.jar"
-          done
+          cat mobile.gradle >> project/build.gradle
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
-          cache-read-only: false
-      - name: Prepare Forge workspace
+      - name: Compile and remap overlay
+        working-directory: project
+        run: gradle --no-daemon build
+      - name: Merge and verify JAR
         run: |
-          cd project
-          cat ../mobile.gradle >> build.gradle
-          gradle --no-daemon compileJava
+          python3 mobile/assemble.py
+          unzip -tq dist/*.jar
+          sha256sum dist/*.jar
+      - name: Validate GLSL 150
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq glslang-tools
+          dir=assets/tornadomod/shaders/core
+          unzip -p dist/*.jar "$dir/storm.vsh" > sky.vert
+          for pass in sky_clouds sky_up; do
+            unzip -p dist/*.jar "$dir/$pass.fsh" > sky.frag
+            glslangValidator -l sky.vert sky.frag
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tornado-Mobile-Forge-1.20.1
+          path: dist/*.jar
+          if-no-files-found: error

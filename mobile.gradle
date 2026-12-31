@@ -5,3 +5,10 @@ repositories {
     maven { url = 'https://maven.neoforged.net/releases/' }
     maven { url = 'https://libraries.minecraft.net/' }
 }
+
+// Compile only the new overlay, reobfuscate it for Forge and merge into 1.7.1.
+// The pinned ZIP supplies the original build setup, not the obsolete 1.3 classes.
+sourceSets.main.java.setSrcDirs(['../mobile/java'])
+sourceSets.main.resources.setSrcDirs(['../mobile/resources'])
+dependencies { compileOnly files('../tornadomod-1.20.1-1.7.1-updated.jar') }
+version = '1.7.2-mobile'

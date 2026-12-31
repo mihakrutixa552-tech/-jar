@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "tornadomod:block/weather_mat"
+    }
+  }
+}

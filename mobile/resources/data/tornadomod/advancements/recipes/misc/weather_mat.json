@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "paper": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:paper"
+            ]
+          }
+        ]
+      }
+    },
+    "unlocked": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "tornadomod:weather_mat"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "paper",
+      "unlocked"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "tornadomod:weather_mat"
+    ]
+  }
+}
