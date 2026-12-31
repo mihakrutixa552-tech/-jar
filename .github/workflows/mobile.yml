@@ -32,15 +32,12 @@ jobs:
           jar=tornadomod-1.20.1-1.7.1-updated.jar
           unzip -tq "$jar"
           unzip -q upstream/TornadoMod.zip -d project
-          for c in StormField 'StormField$Cell' ClientState ClientSetup StormSky; do
-            javap -p -classpath "$jar" com.stormlab.tornado.client."$c"
+          for c in StormSky Radar RainRenderer; do
+            javap -c -p -classpath "$jar" com.stormlab.tornado.client."$c" | grep -B14 -A2 'StormField.collect' || :
           done
-          javap -p -classpath "$jar" com.stormlab.tornado.Tornado
-          for file in sky_clouds.json sky_clouds.fsh sky_up.fsh storm.vsh; do
-            unzip -p "$jar" "assets/tornadomod/shaders/core/$file"
-            echo
+          for url in https://maven.minecraftforge.net https://maven.minecraftforge.net/releases https://files.minecraftforge.net/maven https://maven.neoforged.net/releases; do
+            curl -Ls -w "$url %{http_code} %{size_download}\n" -o /dev/null "$url/net/minecraftforge/fmlcore/1.20.1-47.3.0/fmlcore-1.20.1-47.3.0.jar"
           done
-          javap -p -c -classpath "$jar" com.stormlab.tornado.client.StormSky | grep -E 'String |Field com/stormlab|Field .*:Z|Method com/stormlab|ldc.*float'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
@@ -48,4 +45,5 @@ jobs:
       - name: Prepare Forge workspace
         run: |
           cd project
+          cat ../mobile.gradle >> build.gradle
           gradle --no-daemon compileJava
