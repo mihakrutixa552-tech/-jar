@@ -31,10 +31,21 @@ jobs:
           set -eu
           jar=tornadomod-1.20.1-1.7.1-updated.jar
           unzip -tq "$jar"
-          unzip -p "$jar" META-INF/mods.toml
-          echo
-          unzip -Z1 "$jar" | grep -E 'class$|shaders/|mixin' | head -180
           unzip -q upstream/TornadoMod.zip -d project
+          for c in StormField 'StormField$Cell' ClientState ClientSetup StormSky; do
+            javap -p -classpath "$jar" com.stormlab.tornado.client."$c"
+          done
+          javap -p -classpath "$jar" com.stormlab.tornado.Tornado
+          for file in sky_clouds.json sky_clouds.fsh sky_up.fsh storm.vsh; do
+            unzip -p "$jar" "assets/tornadomod/shaders/core/$file"
+            echo
+          done
+          javap -p -c -classpath "$jar" com.stormlab.tornado.client.StormSky | grep -E 'String |Field com/stormlab|Field .*:Z|Method com/stormlab|ldc.*float'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+          cache-read-only: false
+      - name: Prepare Forge workspace
+        run: |
           cd project
-          cat build.gradle
-          find src/main/java -name '*.java' | sort
+          gradle --no-daemon compileJava
