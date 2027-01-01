@@ -3,8 +3,8 @@ import json, struct, zlib, zipfile
 from pathlib import Path
 
 base = Path('tornadomod-1.20.1-1.7.1-updated.jar')
-addon = Path('project/build/libs/tornadomod-1.20.1-1.7.2-mobile.jar')
-out = Path('dist/tornadomod-1.20.1-1.7.2-mobile.jar')
+addon = Path('project/build/libs/tornadomod-1.20.1-1.7.3-mobile.jar')
+out = Path('dist/tornadomod-1.20.1-1.7.3-mobile.jar')
 out.parent.mkdir(exist_ok=True)
 assets = 'assets/tornadomod/'
 classes = 'com/stormlab/tornado/mobile/'
@@ -37,6 +37,9 @@ def icon():
 with zipfile.ZipFile(base) as old, zipfile.ZipFile(addon) as new:
     assert not any(n.upper().endswith(('.RSA','.DSA','.SF','.EC')) for n in old.namelist())
     edits = {n:new.read(n) for n in new.namelist() if not n.endswith('/') and n.startswith((assets, 'data/tornadomod/', classes))}
+    bindings = {str(p.relative_to('bindings')):p.read_bytes() for p in Path('bindings').rglob('*.class')}
+    assert set(bindings) == {'com/stormlab/tornado/'+n+'.class' for n in ('ServerLogic','client/ClientSetup','client/TornadoRenderer','client/InsideFX')}
+    edits.update(bindings)
     edits[assets+'textures/block/weather_mat.png'] = icon()
     for locale, name in [('ru_ru','Карта осадков'),('en_us','Weather Radar Map')]:
         path = assets+'lang/'+locale+'.json'
@@ -44,11 +47,11 @@ with zipfile.ZipFile(base) as old, zipfile.ZipFile(addon) as new:
         lang['block.tornadomod.weather_mat'] = name
         edits[path] = json.dumps(lang, ensure_ascii=False, indent=2).encode()
     toml = 'META-INF/mods.toml'
-    edits[toml] = old.read(toml).replace(b'version="1.7.1"', b'version="1.7.2-mobile"')
-    assert b'version="1.7.2-mobile"' in edits[toml]
+    edits[toml] = old.read(toml).replace(b'version="1.7.1"', b'version="1.7.3-mobile"')
+    assert b'version="1.7.3-mobile"' in edits[toml]
     for n in edits:
         if n.endswith('.json'): json.loads(edits[n])
-    for n in ('WeatherMat', 'WeatherMat$Panel', 'MatRenderer'):
+    for n in ('WeatherMat', 'WeatherMat$Panel', 'MatRenderer', 'MobileLift','MobileLift$Air','MobileRender'):
         assert edits[classes+n+'.class'].startswith(b'\xca\xfe\xba\xbe')
     assert b'getGameTime' not in edits[classes+'MatRenderer.class'], 'Not reobfuscated!'
     assert b'StormField' in edits[classes+'MatRenderer.class']
@@ -66,5 +69,5 @@ with zipfile.ZipFile(base) as old, zipfile.ZipFile(addon) as new:
         assert not check.testzip()
         assert len(set(check.namelist()))==len(check.namelist())
         for n in old.namelist():
-            if n.endswith('.class'): assert old.read(n)==check.read(n)
-        print('Checked all original classes and',len(edits),'overlay entries.')
+            if n.endswith('.class') and n not in bindings: assert old.read(n)==check.read(n)
+        print('Checked unaffected classes and',len(edits),'overlay entries.')

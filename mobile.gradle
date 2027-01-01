@@ -11,4 +11,4 @@ repositories {
 sourceSets.main.java.setSrcDirs(['../mobile/java'])
 sourceSets.main.resources.setSrcDirs(['../mobile/resources'])
 dependencies { compileOnly files('../tornadomod-1.20.1-1.7.1-updated.jar') }
-version = '1.7.2-mobile'
+version = '1.7.3-mobile'
