@@ -26,11 +26,14 @@ jobs:
           curl -fsSL https://repo.maven.apache.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar -o "$RUNNER_TEMP/cfr.jar"
           java -jar "$RUNNER_TEMP/cfr.jar" tornadomod-1.20.1-1.7.2-mobile.jar --outputdir "$RUNNER_TEMP/inspect" --silent true --comments false --showversion false
           cd "$RUNNER_TEMP/inspect/com/stormlab/tornado"
-          for c in Tornado ServerLogic DebrisSystem TornadoData Net client/TornadoRenderer client/VolumeRenderer client/InsideFX client/WeatherFX client/DebrisRenderer client/ClientSetup; do
+          for c in client/ClientState client/RainRenderer client/WeatherFX client/ConsoleScreen; do
             echo "@@BEGIN $c"
-            sed -n '/^public .*class /,$p' "$c.java" | sed 's/^ *//; /^$/d'
+            sed -n '/class /,$p' "$c.java" | sed 's/^ *//; /^$/d'
             echo "@@END $c"
           done
-          echo '@@BEGIN UI'
-          grep -nEi 'destroy|preset|historical|budget|damageRadius|El Reno|enderlin|разруш' client/ConsoleScreen.java
-          echo '@@END UI'
+          cd "$GITHUB_WORKSPACE"
+          for c in ServerLogic DebrisSystem; do
+            echo "@@BEGIN javap$c"
+            javap -classpath tornadomod-1.20.1-1.7.2-mobile.jar -p -c "com.stormlab.tornado.$c" | grep -E 'static .*\(|TornadoData.get|List.add:|m_146908_|Method (damage|scour):|ServerLevel;Lcom/stormlab/tornado/Tornado;|SERVER_BLOCKS|SERVER_TREES'
+            echo "@@END javap$c"
+          done
