@@ -1,0 +1,47 @@
+name: Store verified 1.7.3 mobile JAR
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/package-1.7.3.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tornado-Mobile-Forge-1.20.1
+          run-id: 53106903700
+          github-token: ${{ github.token }}
+          path: verified
+      - name: Store the exact checked build alongside the unmodified original
+        run: |
+          set -eu
+          file=tornadomod-1.20.1-1.7.3-mobile.jar
+          echo "6cb7411ddbe78a1271db3bf9340153438d8c9bb8d249c366a660b42c51f88705  verified/$file" | sha256sum -c -
+          # Check the exact runtime hooks in the remapped artifact, not the dev classes.
+          jar="verified/$file"
+          for c in ServerLogic mobile.MobileLift mobile.MobileRender client.ClientSetup client.TornadoRenderer; do
+            javap -p -v -classpath "$jar" "com.stormlab.tornado.$c" > "$RUNNER_TEMP/$c"
+          done
+          grep -q 'MobileLift.lift:' "$RUNNER_TEMP/ServerLogic"
+          grep -q 'MobileLift.place:' "$RUNNER_TEMP/ServerLogic"
+          grep -q 'MobileLift.context:' "$RUNNER_TEMP/ServerLogic"
+          grep -q 'MobileLift.step:' "$RUNNER_TEMP/ServerLogic"
+          grep -q 'MobileRender.register:' "$RUNNER_TEMP/client.ClientSetup"
+          grep -q 'MobileRender.volumeReady:' "$RUNNER_TEMP/client.TornadoRenderer"
+          grep -q 'drawFallback:' "$RUNNER_TEMP/client.TornadoRenderer"
+          grep -q 'DebrisSystem.spawnBlock:' "$RUNNER_TEMP/mobile.MobileLift"
+          grep -q 'mobileglues' "$RUNNER_TEMP/mobile.MobileRender"
+          if grep -qE 'ServerLevel\.(hasChunk|getHeight|getBlockState|setBlock|players):' "$RUNNER_TEMP/mobile.MobileLift"; then exit 1; fi
+          test ! -e "$file"
+          cp "verified/$file" "$file"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$file"
+          git commit -m 'Add verified Forge 1.20.1 mobile weather JAR from run 53106903700' -- "$file"
+          git push origin HEAD:main
